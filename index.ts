@@ -1,15 +1,19 @@
 import "dotenv/config";
 import express from "express";
+import mongoose from "mongoose";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
 import cors from "cors";
-import db from "./Kambaz/Database/index";
 import UserRoutes from "./Kambaz/Users/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import session from "express-session";
 import ModuleRoutes from "./Kambaz/Modules/routes";
 import EnrollmentsRoutes from "./Kambaz/Enrollments/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
+import Todos from "./Lab6/routes";
+
+const CONNECTION_STRING = process.env.DATABASE_CONNECTION_STRING || "mongodb://127.0.0.1:27017/kambaz";
+await mongoose.connect(CONNECTION_STRING);
 
 const app = express();
 
@@ -24,7 +28,6 @@ const sessionOptions = {
   saveUninitialized: false,
 };
 if (process.env.SERVER_ENV !== "development") {
-  console.log("bad times");
   sessionOptions["proxy"] = true;
   sessionOptions["cookie"] = {
     sameSite: "none",
@@ -36,9 +39,10 @@ app.use(session(sessionOptions));
 app.use(express.json());
 Lab5(app);
 Hello(app);
-UserRoutes(app, db);
-CourseRoutes(app, db);
-EnrollmentsRoutes(app, db);
-ModuleRoutes(app, db);
-AssignmentRoutes(app, db);
+UserRoutes(app);
+CourseRoutes(app);
+EnrollmentsRoutes(app);
+ModuleRoutes(app);
+AssignmentRoutes(app);
+Todos(app);
 app.listen(process.env.PORT || 4000);

@@ -1,34 +1,29 @@
 import AssignmentsDao from "./dao";
-export default function AssignmentRoutes(app, db) {
-    const dao = AssignmentsDao(db);
-    const findAssignmentsForCourse = (req, res) => {
-        res.json(dao.findAssignmentsForCourse(req.params.courseId));
+export default function AssignmentRoutes(app) {
+    const dao = AssignmentsDao();
+    const findAssignmentsForCourse = async (req, res) => {
+        res.json(await dao.findAssignmentsForCourse(req.params.cid));
     };
-    const createAssignmentForCourse = (req, res) => {
-        const created = dao.createAssignment({
+    const createAssignmentForCourse = async (req, res) => {
+        res.json(await dao.createAssignment({
             ...req.body,
-            course: req.params.courseId,
-        });
-        res.json(created);
+            course: req.params.cid,
+        }));
     };
-    const updateAssignment = (req, res) => {
-        res.json(dao.updateAssignment(req.params.assignmentId, req.body));
+    const updateAssignment = async (req, res) => {
+        res.json(await dao.updateAssignment(req.params.aid, req.body));
     };
-    const deleteAssignment = (req, res) => {
-        if (dao.deleteAssignment(req.params.assignmentId)) {
-            res.sendStatus(204);
-            return;
-        }
-        res.sendStatus(200);        
+    const deleteAssignment = async (req, res) => {
+        res.json(await dao.deleteAssignment(req.params.aid));       
     };
     
-    const findAssignmentById = (req, res) => {
-        res.json(dao.findAssignmentById(req.params.assignmentId));
+    const findAssignmentById = async (req, res) => {
+        res.json(await dao.findAssignmentById(req.params.aid));
     }
 
-    app.get("/api/courses/:courseId/assignments", findAssignmentsForCourse);
-    app.post("/api/courses/:courseId/assignments", createAssignmentForCourse);
-    app.get("/api/assignments/:assignmentId", findAssignmentById);
-    app.put("/api/assignments/:assignmentId", updateAssignment);
-    app.delete("/api/assignments/:assignmentId", deleteAssignment);
+    app.get("/api/courses/:cid/assignments", findAssignmentsForCourse);
+    app.post("/api/courses/:cid/assignments", createAssignmentForCourse);
+    app.get("/api/assignments/:aid", findAssignmentById);
+    app.put("/api/assignments/:aid", updateAssignment);
+    app.delete("/api/assignments/:aid", deleteAssignment);
 }

@@ -1,31 +1,31 @@
-import { v4 as uuidv4 } from "uuid";
+import model from "./model";
 
-export default function EnrollmentsDao(db) {
-    const { enrollments } = db;
+export default function EnrollmentsDao() {
+
+    async function findCoursesForUser(userId) {
+        const enrollments = await model.find({ user: userId }).populate("course");
+        return enrollments.map((enrollment) => enrollment.course);
+    };
 
     function findEnrollmentsInCourse(courseId) {
-        return enrollments.filter((e) => e.course === courseId);
+        return model.find({ course: courseId }).populate("user");
+    };
+
+    function enrollUserInCourse(userId, courseId) {
+        return model.create({
+            user: userId,
+            course: courseId,
+            _id: `${userId}-${courseId}`,
+        });
+    }
+    function unenrollUserFromCourse(user, course) {
+        return model.deleteOne({ user, course });
     }
 
-    function enrollIntoCourse(userId, courseId) {
-        if (enrollments.find((e) => e.user === userId && e.course === courseId)) {
-            return false;
-        }
-        enrollments.push({ _id: uuidv4(), user: userId, course: courseId });
-        return true;
+    function unenrollAllUsersFromCourse(courseId) {
+        return model.deleteMany({ course: courseId });
     }
 
-    function unenrollFromCourse(userId, courseId) {
-        const eIdx = enrollments.findIndex((e) => e.user === userId && e.course === courseId);
-        if (eIdx !== -1) {
-            enrollments.splice(eIdx, 1);
-            // Successfully removed.
-            return true;
-        }
-        // No matching enrollment exists.
-        return false;
-    }
-
-    return { findEnrollmentsInCourse, enrollIntoCourse, unenrollFromCourse };
+    return { findCoursesForUser, findEnrollmentsInCourse, enrollUserInCourse, unenrollUserFromCourse, unenrollAllUsersFromCourse };
 }
 

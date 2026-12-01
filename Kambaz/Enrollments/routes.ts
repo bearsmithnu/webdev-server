@@ -1,42 +1,50 @@
 import EnrollmentsDao from "./dao";
-import UsersDao from "../Users/dao";
-import CoursesDao from "../Courses/dao";
 
-export default function EnrollmentsRoutes(app, db) {
-    const dao = EnrollmentsDao(db);
-    const usersDao = UsersDao(db);
-    const coursesDao = CoursesDao(db);
+export default function EnrollmentsRoutes(app) {
+    const dao = EnrollmentsDao();
 
-    const enroll = (req, res) => {
-        const { userId, courseId } = req.params;
-        if (!usersDao.findUserById(userId) || !coursesDao.findCourseById(courseId)) {
-            // "Not allowed." because their request was malformed. 
-            res.sendStatus(401);
-            return;
+    const enroll = async (req, res) => {
+        let { uid, cid } = req.params;
+        if (uid === "current") {
+            uid = req.session["currentUser"]._id;
         }
-
-        if (dao.enrollIntoCourse(userId, courseId)) {
-            // "Created".
-            res.sendStatus(201);
-            return;
-        }
-        // "No content". Already had this enrollment.
-        res.sendStatus(204);
+        const status = await dao.enrollUserInCourse(uid, cid);
+        res.send(status);
     };
 
-    const unenroll = (req, res) => {
-        const { userId, courseId } = req.params;
-
-        if (dao.unenrollFromCourse(userId, courseId)) {
-            // "No content". Success.
-            res.sendStatus(204);
-            return;
+    const unenroll = async (req, res) => {
+        let { uid, cid } = req.params;
+        if (uid === "current") {
+            uid = req.session["currentUser"]._id;
         }
-        // "OK". Enrollment did not exist to begin with.
-        res.sendStatus(200);
+        const status = await dao.unenrollUserFromCourse(uid, cid);
+        res.send(status);
     };
 
-    app.put("/api/users/:userId/courses/:courseId", enroll);
-    app.delete("/api/users/:userId/courses/:courseId", unenroll);
+    const findCoursesForEnrolledUser = async (req, res) => {
+        let { uid } = req.params;
+        if (uid === "current") {
+            const currentUser = req.session["currentUser"];
+            if (!currentUser) {
+                res.sendStatus(401);
+                return;
+            }
+            uid = currentUser._id;
+        }
+        const courses = await dao.findCoursesForUser(uid);
+        res.json(courses);
+    };
+
+    const findEnrollmentsInCourse = async (req, res) => {
+        const { cid } = req.params;
+        const enrollments = await dao.findEnrollmentsInCourse(cid);
+        res.json(enrollments.map((e) => e.user));
+    };
+
+
+    app.get("/api/courses/:cid/people", findEnrollmentsInCourse);
+    app.get("/api/users/:uid/courses", findCoursesForEnrolledUser);
+    app.put("/api/users/:uid/courses/:cid", enroll);
+    app.delete("/api/users/:uid/courses/:cid", unenroll);
 
 }
