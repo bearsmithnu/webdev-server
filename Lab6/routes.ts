@@ -79,7 +79,7 @@ export default function Lab6(app) {
     };
 
 
-    const todosApi = "/labs/lab6/todos";
+    const todosApi = "/lab6/todos";
     app.get(todosApi, findTodos);
     app.post(todosApi, createTodo);
     app.put(todosApi, updateTodo);
