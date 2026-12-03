@@ -10,6 +10,7 @@ export default function UserRoutes(app) {
             return;
         }
         const currentUser = await dao.createUser(req.body);
+        req.session["currentUser"] = currentUser;
         res.json(currentUser);
     };
 
@@ -21,7 +22,7 @@ export default function UserRoutes(app) {
         if (currentUser && currentUser._id === userId) {
             req.session["currentUser"] = Object.assign(currentUser, userUpdates);
         }
-        res.json(currentUser);
+        res.json(userUpdates);
     };
 
         const signin = async (req, res) => {
@@ -72,6 +73,9 @@ export default function UserRoutes(app) {
 
         const deleteUser = async (req, res) => {
             const status = await dao.deleteUser(req.params.userId);
+            if (req.params.userId === req.session.currentUser._id) {
+                req.session.destroy();
+            }
             res.json(status);
         };
 
