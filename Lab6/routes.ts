@@ -85,7 +85,7 @@ export default function Lab6(app) {
     app.put(todosApi, updateTodo);
     app.get(todosApi + "/:id", findTodoById);
     app.delete(todosApi + "/:id", deleteTodo);
-    app.get("/labs/lab6/status", getStatus);
+    app.get("/lab6/status", getStatus);
 
 
 
