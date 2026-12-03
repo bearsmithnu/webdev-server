@@ -43,6 +43,7 @@ export default function EnrollmentsRoutes(app) {
 
 
     app.get("/api/courses/:cid/people", findEnrollmentsInCourse);
+    app.get("/api/courses/:cid/users", findEnrollmentsInCourse);
     app.get("/api/users/:uid/courses", findCoursesForEnrolledUser);
     app.put("/api/users/:uid/courses/:cid", enroll);
     app.delete("/api/users/:uid/courses/:cid", unenroll);
