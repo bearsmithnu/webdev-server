@@ -69,21 +69,6 @@ export default function Lab6(app) {
         }
     };
 
-    const deleteTodoNoPath = async (req, res) => {
-        const { _id } = req.body;
-        try {
-            const deleted = await dao.deleteTodoById(_id);
-            if (deleted) {
-                res.sendStatus(204);
-            }
-            else {
-                res.sendStatus(200);
-            };
-        } catch {
-            res.sendStatus(400);
-        }
-    };
-
     const updateTodo = async (req, res) => {
         try {
             const updated = await dao.updateTodo(req.body);
@@ -98,8 +83,6 @@ export default function Lab6(app) {
     app.get(todosApi, findTodos);
     app.post(todosApi, createTodo);
     app.put(todosApi, updateTodo);
-    // Maybe this will fix the problem?
-    app.delete(todosApi, deleteTodoNoPath);
     app.get(todosApi + "/:id", findTodoById);
     app.delete(todosApi + "/:id", deleteTodo);
     app.get("/lab6/status", getStatus);
