@@ -14,6 +14,7 @@ export default function TodosDao() {
 
     const findTodoById = async (todoId) => {
         const todo = await model.findById(todoId);
+        return todo;
     };
 
     const createTodo = async (todo) => {
