@@ -10,7 +10,7 @@ import session from "express-session";
 import ModuleRoutes from "./Kambaz/Modules/routes";
 import EnrollmentsRoutes from "./Kambaz/Enrollments/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
-import Todos from "./Lab6/routes";
+import Lab6 from "./Lab6/routes";
 
 const CONNECTION_STRING = process.env.DATABASE_CONNECTION_STRING || "mongodb://127.0.0.1:27017/kambaz";
 await mongoose.connect(CONNECTION_STRING);
@@ -44,5 +44,5 @@ CourseRoutes(app);
 EnrollmentsRoutes(app);
 ModuleRoutes(app);
 AssignmentRoutes(app);
-Todos(app);
+Lab6(app);
 app.listen(process.env.PORT || 4000);
