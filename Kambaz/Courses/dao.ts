@@ -1,3 +1,4 @@
+import FoldersDao from "../PazzaFolder/folderDao";
 import model from "./model";
 import { v4 as uuidv4 } from "uuid";
 
@@ -10,9 +11,12 @@ export default function CoursesDao() {
 
   const findCourseById = (courseId) => model.findById(courseId);
 
-  const createCourse = (course) => {
+  const createCourse = async (course) => {
     const newCourse = { ...course, _id: uuidv4() };
-    return model.create(newCourse);
+    const courseDoc = await model.create(newCourse);
+    // Shh, don't tell anybody.
+    await FoldersDao().batchCreateFolders(courseDoc._id);
+    return courseDoc;
   }
 
   function deleteCourse(courseId) {

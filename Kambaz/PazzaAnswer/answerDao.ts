@@ -5,7 +5,10 @@ import { v4 as uuidv4 } from "uuid";
 export default function AnswersDao() {
 
     async function getAnswersForPost(pid: string) {
-        return model.find({ post: pid });
+        const answers = await model.find({ post: pid });
+        const student = answers.find((p) => p.type === "STUDENT");
+        const instructor = answers.find((p) => p.type === "INSTRUCTOR");
+        return {student, instructor};
     }
 
     async function getUnansweredPosts(cid) {
@@ -30,22 +33,41 @@ export default function AnswersDao() {
         return {student, instructor};
     }
 
-    async function postAnswer(pid, answer) {
-        // Check for existing answer of the same type for this post and fail if found.
-        const existingAnswer = await model.find({ post: pid, type: answer.type });
-        if (existingAnswer) {
-            return null;
-        }
-        return model.create({ ...answer, post: pid, _id: uuidv4() });
+    async function countAnsweredPosts(cid) {
+        return (await model.aggregate([
+            {$lookup: {
+                from: "posts",
+                localField: "post",
+                foreignField: "_id",
+                as: "ogPost"
+            }},
+            {$match: {"ogPost.course": {$in: [cid]}}},
+            {$group: {_id: {post: "$post"}}}
+        ])).length;
     }
 
-    async function updateAnswer(answer) {
-        return model.updateOne({ _id: answer._id }, { $set: answer });
+    async function postAnswer(uid, pid, answer) {
+        // Check for existing answer of the same type for this post and fail if found.
+        const existingAnswer = await model.find({ post: pid, type: answer.type });
+        if (existingAnswer.length > 0) {
+            return null;
+        }
+        return model.create({...answer, user: uid, post: pid, _id: uuidv4() });
+    }
+
+    // Update the answer and return the new document.
+    async function updateAnswer(uid, aid, answer) {
+        await model.updateOne({ _id: aid }, { $set: {...answer, user: uid, posted: Date.now(), edited: true} });
+        return model.findOne({_id: aid});
     }
 
     async function deleteAnswer(answerId) {
         return model.findByIdAndDelete(answerId);
     }
 
-    return { getAnswersForPost, getUnansweredPosts, countAnswersInCourse, postAnswer, updateAnswer, deleteAnswer };
+    async function deleteAnswersForPost(pid) {
+        return model.deleteMany({post: pid});
+    }
+
+    return { getAnswersForPost, getUnansweredPosts, countAnswersInCourse, countAnsweredPosts, postAnswer, updateAnswer, deleteAnswer, deleteAnswersForPost };
 }

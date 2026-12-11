@@ -11,7 +11,12 @@ const postSchema = new mongoose.Schema({
         type: String,
         enum: ["QUESTION", "NOTE"]
     },
-    pinned: { type: Boolean, default: false }
+    pinned: { type: Boolean, default: false },
+    visibility: {
+        type: String,
+        enum: ["ALL", "INSTRUCTORS", "SELECT"]
+    },
+    select: [{type: String, ref: "User"}]
 }, { collection: "posts" });
 
 export default postSchema; 

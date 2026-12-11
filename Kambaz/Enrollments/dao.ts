@@ -26,6 +26,19 @@ export default function EnrollmentsDao() {
         return model.deleteMany({ course: courseId });
     }
 
-    return { findCoursesForUser, findEnrollmentsInCourse, enrollUserInCourse, unenrollUserFromCourse, unenrollAllUsersFromCourse };
+    async function getEnrolledBrief(cid: string) {
+        return (await model.aggregate([
+            {$match: {course: cid}},
+            {$lookup: {
+                from: "users",
+                localField: "user",
+                foreignField: "_id",
+                as: "user"
+            }},
+            {$unwind: {path: "$user"}}
+        ])).map((s) => ({_id: s.user._id, name: `${s.user.firstName} ${s.user.lastName}`}));
+    }
+
+    return { findCoursesForUser, findEnrollmentsInCourse, enrollUserInCourse, unenrollUserFromCourse, unenrollAllUsersFromCourse, getEnrolledBrief};
 }
 
