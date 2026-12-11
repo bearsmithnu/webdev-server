@@ -1,44 +1,58 @@
 import { postModel } from "./postModel";
+import ViewsDao from "../PazzaView/viewDao"; 
 import { v4 as uuidv4 } from "uuid";
 
 export default function PostsDao() {
+    
 
     // Retrieve this post, as long as it is visible to the current user.
     async function getPostById(pid, uid, userIsInstructor) {
-        const visibilitySettings = [];
-        if (userIsInstructor) {
-            visibilitySettings.push({ visibility: { $in: ["ALL", "INSTRUCTORS"] } });
-        }
-        else {
-            visibilitySettings.push({ visibility: "ALL" });
-        }
-        const post = (await postModel.aggregate([
+        const visibilitySettings = ViewsDao().getVisibilityClause(uid, userIsInstructor);
+
+        return (await postModel.aggregate([
+            { $match: { _id: pid } },
+            visibilitySettings,
             {
-                $match: {
-                    $and: [{ _id: pid },
-                    {
-                        $or: [
-                            ...visibilitySettings,
-                            { select: { $in: [uid] } }
-                        ]
-                    }]
+                $lookup: {
+                    from: "users",
+                    localField: "user",
+                    foreignField: "_id",
+                    as: "userDeets"
                 }
             },
+            {
+                $lookup: {
+                    from: "views",
+                    localField: "_id",
+                    foreignField: "post",
+                    as: "views"
+                }
+            },
+            { $unwind: { path: "$userDeets" } },
             {
                 $lookup: {
                     from: "postedIns",
                     localField: "_id",
                     foreignField: "post",
-                    "as": "folders"
+                    as: "folders"
                 }
             },
-        ]))[0];
-        return { ...post, folders: post.folders.map((f) => f.folder) };
+            {$addFields: {role: "$userDeets.role"}},
+            { $project: { userDeets: 0 } },
+            { $sort: { "post.posted": -1 } },
+        ])).map((p) =>
+        ({
+            ...p,
+            folders: p.folders.map((f) => f.folder),
+            views: p.views.map((v) => v.user),
+            seen: p.views.some((v) => v.user === uid),
+            instructorPost: ["ADMIN", "FACULTY", "TA"].includes(p.role)
+        }))[0];
     }
 
     async function postedBy(pid) {
         const post = await postModel.findById(pid);
-        return (post)?.user;
+        return post?.user;
     }
 
     async function createPost(cid, post, uid) {
@@ -62,7 +76,7 @@ export default function PostsDao() {
 
     async function deletePost(pid: string) {
         // Delete the post.
-        postModel.findByIdAndDelete(pid);
+        return postModel.findByIdAndDelete(pid);
     }
 
     return { getPostById, postedBy, createPost, editPost, deletePost };

@@ -25,9 +25,9 @@ export default function PazzaRoutes(app) {
         }
         const uid = currentUser._id;
         const cid = req.params.cid;
-
-        const unread = await viewsDao.countUnreadInCourse(cid, uid);
-        const totalPosts = await viewsDao.countAllPosts(cid, uid, userIsInstructor(currentUser));
+        const uIsI = userIsInstructor(currentUser);
+        const unread = await viewsDao.countUnreadInCourse(cid, uid, uIsI);
+        const totalPosts = await viewsDao.countAllPosts(cid, uid, uIsI);
         const unanswered = totalPosts - (await answersDao.countAnsweredPosts(cid));
         const totalAnswers = await answersDao.countAnswersInCourse(cid);
         const enrolled = (await enrollmentsDao.getEnrolledBrief(cid)).length;
@@ -50,18 +50,8 @@ export default function PazzaRoutes(app) {
         if (!currentUser) {
             res.sendStatus(401);
         }
-
+   
         res.json(await viewsDao.getAllPosts(req.params.cid, currentUser._id, userIsInstructor(currentUser)));
-    }
-
-        const getPostsInFolder = async (req, res) => {
-        const currentUser = req.session["currentUser"];
-        if (!currentUser) {
-            res.sendStatus(401);
-        }
-
-        const posts = await viewsDao.getPostsInFolder(req.params.fid, currentUser._id, userIsInstructor(currentUser));
-        res.json(posts);
     }
 
     const getPostById = async (req, res) => {
@@ -69,11 +59,12 @@ export default function PazzaRoutes(app) {
         if (!currentUser) {
             res.sendStatus(401);
         }
+
         const folders = await foldersDao.getPostFolders(req.params.pid);
         const views = await viewsDao.countViews(req.params.pid);
         const post = await postsDao.getPostById(req.params.pid, currentUser._id, userIsInstructor(currentUser));
         const instructorPost = userIsInstructor(post.user);
-        res.json({...post, views, folders, instructorPost});
+        res.json({ ...post, views, folders, instructorPost });
     }
 
     const createPost = async (req, res) => {
@@ -94,17 +85,14 @@ export default function PazzaRoutes(app) {
             res.sendStatus(401);
         }
 
-        const uid = currentUser._id;
         const pid = req.params.pid;
 
         // Validate that the user can edit this post.
         const originalPoster = await postsDao.postedBy(pid);
-        if (!(userIsInstructor(uid) || uid === originalPoster)) {
+        if (!(userIsInstructor(currentUser) || currentUser._id === originalPoster)) {
             res.sendStatus(401);
             return;
         }
-        
-        
         await foldersDao.updateFolders(pid, req.body.folders);
 
         res.json(await postsDao.editPost(pid, req.body));
@@ -133,7 +121,7 @@ export default function PazzaRoutes(app) {
 
 
     // FOLDERS -----------------------------------------------------------------------------
-    
+
     const getCourseFolders = async (req, res) => {
         const currentUser = req.session["currentUser"];
         if (!currentUser) {
@@ -142,7 +130,7 @@ export default function PazzaRoutes(app) {
 
         // Get all the folders, then all the unread counts by folder.
         const courseFolders = await foldersDao.getCourseFolders(req.params.cid);
-        const unreads = await viewsDao.countUnreadsInFolders(currentUser._id, courseFolders.map((f) => f._id));
+        const unreads = await viewsDao.countUnreadsInFolders(currentUser._id, courseFolders.map((f) => f._id), userIsInstructor(currentUser));
         const foldersWithUnreads = [];
         // Merge the two arrays.
         for (let i = 0; i < courseFolders.length; i += 1) {
@@ -204,7 +192,7 @@ export default function PazzaRoutes(app) {
         }
         res.json(await answersDao.updateAnswer(currentUser._id, req.params.aid, req.body));
     }
-    
+
     const deleteAnswer = async (req, res) => {
         const currentUser = req.session["currentUser"];
         if (!currentUser) {
@@ -243,7 +231,7 @@ export default function PazzaRoutes(app) {
             res.sendStatus(401);
         }
         const discussion = await discussionsDao.addNewDiscussion(currentUser._id, req.params.pid, req.body);
-        res.json({...discussion, replies: []});
+        res.json({ ...discussion, replies: [] });
     }
 
     const addReply = async (req, res) => {
@@ -252,7 +240,7 @@ export default function PazzaRoutes(app) {
             res.sendStatus(401);
         }
         const reply = await discussionsDao.addReply(currentUser._id, req.params.did, req.body);
-        res.json({...reply, replies: []});
+        res.json({ ...reply, replies: [] });
     }
 
     const editDiscussion = async (req, res) => {
@@ -288,13 +276,13 @@ export default function PazzaRoutes(app) {
     app.post("/pazza/course/:cid", createPost);
     app.get("/pazza/course/:cid/overview", getCourseOverview);
     app.get("/pazza/course/:cid/users", getCourseUsers);
-    
+
     app.get("/pazza/course/:cid/folders", getCourseFolders);
     app.post("/pazza/course/:cid/folders", createFolder);
 
     app.delete("/pazza/folders", deleteFolders);
     app.put("/pazza/folders/:fid", editFolder);
-    app.get("/pazza/folders/:fid", getPostsInFolder);
+    // app.get("/pazza/folders/:fid", getPostsInFolder);
 
     app.get("/pazza/post/:pid", getPostById);
     app.put("/pazza/post/:pid", editPost);

@@ -12,7 +12,7 @@ export default function DiscussionsDao() {
                     foreignField: "replyTo",
                     as: "replies",
                 }
-            },]);
+            }]);
     }
 
     async function getReplies(did: string) {
@@ -26,18 +26,16 @@ export default function DiscussionsDao() {
                     as: "replies",
                 }
             },]);
-        return replyWithReplies[0].replies;
+        return replyWithReplies[0]?.replies;
     }
 
     async function addNewDiscussion(uid: string, pid: string, discussion: any) {
-        const newId = uuidv4();
-        await model.create({ body: discussion.body, post: pid, user: uid, _id: newId, resolved: false });
-        return model.findById(newId);
+        return model.insertOne({ body: discussion.body, post: pid, user: uid, _id: uuidv4(), resolved: false });
     }
 
     async function addReply(uid: string, did: string, discussion: any) {
         const newId = uuidv4();
-        await model.create({ body: discussion.body, replyTo: did, user: uid, _id: newId });
+        await model.insertOne({ body: discussion.body, replyTo: did, user: uid, _id: newId });
         return model.findById(newId);
     }
 
