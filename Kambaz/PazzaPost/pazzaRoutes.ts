@@ -76,7 +76,7 @@ export default function PazzaRoutes(app) {
         const newPostId = await postsDao.createPost(req.params.cid, req.body, uid);
 
         await foldersDao.postInFolders(newPostId, req.body.folders);
-        res.json(postsDao.getPostById(newPostId, currentUser._id, userIsInstructor(currentUser)));
+        res.json(newPostId);
     }
 
     const editPost = async (req, res) => {
@@ -282,7 +282,6 @@ export default function PazzaRoutes(app) {
 
     app.delete("/pazza/folders", deleteFolders);
     app.put("/pazza/folders/:fid", editFolder);
-    // app.get("/pazza/folders/:fid", getPostsInFolder);
 
     app.get("/pazza/post/:pid", getPostById);
     app.put("/pazza/post/:pid", editPost);

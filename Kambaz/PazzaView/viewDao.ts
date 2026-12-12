@@ -67,15 +67,14 @@ export default function ViewsDao() {
                 }
             },
             { $sort: { "posted": -1 } },
-        ]));
-        // .map((p) =>
-        // ({
-        //     ...p,
-        //     folders: p.folders.map((f) => f.folder),
-        //     views: p.views.map((v) => v.user),
-        //     seen: p.views.some((v) => v.user === uid),
-        //     instructorPost: ["ADMIN", "FACULTY", "TA"].includes(p.role)
-        // }));
+        ])).map((p) =>
+        ({
+            ...p,
+            folders: p.folders.map((f) => f.folder),
+            views: p.views.map((v) => v.user),
+            seen: p.views.some((v) => v.user === uid),
+            instructorPost: ["ADMIN", "FACULTY", "TA"].includes(p.role)
+        }));
     }
 
     // Count posts in course visible to user.
